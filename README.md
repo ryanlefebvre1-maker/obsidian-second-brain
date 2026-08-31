@@ -1,3 +1,19 @@
+> ## ⚠️ This repo is superseded. Get the maintained version instead.
+>
+> The canonical, maintained guide lives here:
+> **https://github.com/Solnest-AI/solnest-obsidian-second-brain**
+>
+> That one is versioned (currently v1.2.0) and ships a CHANGELOG and an UPDATE guide.
+> It also has content this copy does not: the Obsidian settings and community-plugin
+> steps (2a / 2b). This copy is kept only so old links keep working.
+>
+> The known bugs in this file have been fixed here too (the nightly wikilinker no
+> longer corrupts notes, the Mac vault location avoids the macOS privacy block, and
+> the scheduler line uses a real `claude` path), so if you are already running this
+> version you are safe. New setups should still start from the org repo.
+
+---
+
 # Build an LLM-Native Second Brain
 
 ### Obsidian + Claude Code = two-way persistent memory
@@ -13,7 +29,7 @@
 **If a user dropped this file into your context and said "set this up" (or anything similar), your job is to EXECUTE this guide, not summarize it.** Walk the user through it step by step, doing everything you can do yourself and giving them clear instructions for the few things only they can do (installing Obsidian, approving the schedule). Follow this sequence exactly:
 
 1. **Interview first (keep it to 3 questions).** Ask:
-   - Where should the vault live, and what should it be called? (Suggest `~/Documents/SecondBrain` on Mac, `C:/Users/<them>/Documents/SecondBrain` on Windows.)
+   - Where should the vault live, and what should it be called? (Suggest `~/SecondBrain` on Mac — NOT inside `Documents`, `Desktop`, or any iCloud-synced folder, because macOS privacy protection (TCC) silently blocks the nightly cron job from those folders. On Windows suggest `C:/Users/<them>/Documents/SecondBrain` — no such restriction there. If a Mac user insists on Documents, warn them the nightly job will need Full Disk Access for cron and link them to the troubleshooting row about it.)
    - Do they already use Obsidian, or is this a fresh install?
    - What are they actually working on right now? (You'll use this to seed `hot.md` in step 7 — get 2–3 real bullets.)
 2. **Detect the environment yourself — don't ask.** Find their home folder, OS, and a working Python 3 (`python3 --version` on Mac/Linux, `python --version` or `where python` on Windows). Find the `claude` binary path with `which claude` / `where claude`. If Python 3 is missing on Windows, pause and walk them through installing it from python.org (they MUST tick "Add python.exe to PATH"), then continue.
@@ -24,7 +40,7 @@
 7. **Set up the nightly job** (Step 6): write `wikilinker.py` and `nightly-prompt.md` with real paths, test the wikilinker manually, then install the cron entry (Mac/Linux) or Task Scheduler task (Windows). Ask before installing the schedule — it's the one system-level change in this setup.
 8. **Finish with the restart instruction.** Hooks and imports only load in a NEW session. Tell the user: quit Claude Code, start a fresh session, and ask *"what's in my hot context?"* If Claude describes their `hot.md` bullets, the loop is live. Then have them quit that session and check that a new `| session |` line appeared at the bottom of `_wiki/log.md`.
 
-**Hard rules:** Never overwrite a file you haven't read. Replace every `<VAULT>` and `<HOME>` placeholder with real absolute paths — a leftover placeholder fails silently. If anything already exists (an old vault, existing hooks), stop and ask the user before touching it. Keep the user oriented: one step at a time, say what you're doing and why in one line.
+**Hard rules:** Never overwrite a file you haven't read. Replace every `<VAULT>`, `<HOME>`, and `<CLAUDE_PATH>` placeholder with real absolute paths (`<CLAUDE_PATH>` = the output of `which claude` / `where claude`) — a leftover placeholder fails silently. If anything already exists (an old vault, existing hooks), stop and ask the user before touching it. Keep the user oriented: one step at a time, say what you're doing and why in one line.
 
 ---
 
@@ -58,7 +74,9 @@ A few advanced pieces of a fully built-out setup are deliberately out of scope: 
 
 Two placeholders are used throughout. Find-and-replace them with your real values:
 
-- `<VAULT>` = wherever you put your Obsidian vault. Mac example: `/Users/you/Documents/SecondBrain`. Windows example: `C:/Users/you/Documents/SecondBrain`.
+- `<VAULT>` = wherever you put your Obsidian vault. Mac example: `/Users/you/SecondBrain`. Windows example: `C:/Users/you/Documents/SecondBrain`.
+
+> 🍎 **Mac users — put the vault directly in your home folder** (`/Users/you/SecondBrain`), **not** in `Documents`, `Desktop`, or iCloud Drive. macOS privacy protection (TCC) blocks scheduled cron jobs from those folders *silently* — your nightly job would run every night and touch nothing, with only an "Operation not permitted" buried in the log. Your home folder itself has no such restriction. (Obsidian doesn't care where the vault lives.)
 - `<HOME>` = your home folder — the one that contains the `.claude` folder. Mac/Linux: `/Users/you`. Windows: `C:/Users/you`.
 
 `~/.claude` also appears in spots where Claude Code reads its **own** config — it expands `~` itself there, so that's fine and standard.
@@ -159,7 +177,7 @@ If you've never touched Obsidian: it's just a free markdown editor that sits on 
    - **Mac:** open the downloaded `.dmg` and drag Obsidian into Applications.
    - **Windows:** run the downloaded installer.
 3. **Don't create a vault yet.** First create the folder structure in Step 2 below (or let Claude create it for you). Then come back and:
-4. **Open the folder as a vault.** Launch Obsidian → on the welcome screen choose **"Open folder as vault"** → select your `<VAULT>` folder (e.g. `Documents/SecondBrain`). If asked about trusting the vault, say yes — it's your own folder.
+4. **Open the folder as a vault.** Launch Obsidian → on the welcome screen choose **"Open folder as vault"** → select your `<VAULT>` folder (on Mac: `SecondBrain` right in your home folder; on Windows: `Documents/SecondBrain`). If asked about trusting the vault, say yes — it's your own folder.
 5. **Two-minute orientation:**
    - The left sidebar is your folder tree — you should see `00-Inbox`, `01-Projects`, `_wiki`, etc.
    - Type `[[` inside any note to link to another note. That's a **wikilink** — the heart of this system.
@@ -386,8 +404,12 @@ session_id: {first 8 chars}
 ## hot.md — what it is, what it isn't
 
 `hot.md` is a rolling summary of the last ~7 days of substantive activity,
-rebuilt nightly. It should fit in one read — under ~3K words / ~20K chars.
-Old entries live on in `log.md` and `sessions/`.
+rebuilt nightly. It should fit in one read — under ~1,500 words / ~10K chars.
+That's a HARD budget, not a style note: the injection hook cuts the file off
+at 20K chars, and anything past the cut is invisible to sessions — the tail
+sections (Recent decisions, Open threads) are exactly what would vanish. Keep
+bullets to 1–2 lines and link to pages for depth. Old entries live on in
+`log.md` and `sessions/`.
 
 Structure:
 ```markdown
@@ -926,6 +948,8 @@ def link_note(note: Path, entities: dict[str, str]) -> int:
         return 0
     text, stash = mask(original)
     inserted = 0
+    linked: set[str] = set()  # canonicals linked THIS run (an entity with two
+                              # aliases must not get linked twice in one note)
     # longest first so "Solnest AI Studio" wins over "Solnest AI"
     for name in sorted(entities, key=len, reverse=True):
         if inserted >= MAX_LINKS_PER_NOTE:
@@ -933,13 +957,22 @@ def link_note(note: Path, entities: dict[str, str]) -> int:
         canonical = entities[name]
         if canonical == note.stem:
             continue  # don't link a page to itself
-        if f"[[{canonical}" in original:
+        if canonical in linked or f"[[{canonical}" in original:
             continue  # already linked somewhere in this note
         pattern = re.compile(rf"(?<![\w\[/]){re.escape(name)}(?![\w\]])")
         replacement = (f"[[{canonical}]]" if name == canonical
                        else f"[[{canonical}|{name}]]")
-        text, n = pattern.subn(replacement, text, count=1)
-        inserted += n
+        # Insert a MASK TOKEN, not the literal link: a raw inserted link isn't
+        # protected by mask(), so a later (shorter) entity whose name appears
+        # inside this link's display text would inject a nested [[link]] into
+        # it and corrupt the note. Tokens are opaque to later patterns; unmask
+        # swaps in the real links at the end.
+        token = f"\x00MASK{len(stash)}\x00"
+        text, n = pattern.subn(token, text, count=1)
+        if n:
+            stash[token] = replacement
+            linked.add(canonical)
+            inserted += n
     if not inserted:
         return 0
     result = unmask(text, stash)
@@ -1040,7 +1073,10 @@ The SessionEnd hook only records sessions that exit cleanly. Catch the rest:
 3. Write a fresh `hot.md` per the schema in `<VAULT>/_wiki/CLAUDE.md`:
    `# Hot Context (refreshed <date> <time>)` then `## Right now`,
    `## Recent decisions (last 7 days)`, `## New entities (last 7 days)`,
-   `## Open threads`. Keep wikilinks in `[[...]]` form. Under 3K words.
+   `## Open threads`. Keep wikilinks in `[[...]]` form. Under 1,500 words
+   (~10K characters) — the injection hook truncates at 20K chars and the tail
+   sections are what get cut, so lean is a functional requirement. Bullets
+   1–2 lines each; link to pages instead of retelling them.
 4. Quality gate: carry forward still-active "Right now" items; age out
    anything resolved or stale. If your draft is clearly thinner or less useful
    than the current file, KEEP THE CURRENT FILE and skip the write.
@@ -1056,12 +1092,12 @@ Append one line to `<VAULT>/_wiki/log.md`:
 
 The shape of the nightly run is: **wikilinker first, then the headless Claude maintenance run** — both with `WIKI_HEADLESS=1` so the maintenance session can't trigger the SessionEnd summarizer on itself.
 
-⚠️ **Test the bare command in your terminal once before trusting it to a scheduler.** Also note cron/Task Scheduler run with a minimal PATH — find your real `claude` path with `which claude` (Mac/Linux) or `where claude` (Windows) and use it if plain `claude` doesn't work.
+⚠️ **One more placeholder here: `<CLAUDE_PATH>`.** Schedulers run with a minimal PATH, so a bare `claude` is "command not found" for most installs. Find your real path with `which claude` (Mac/Linux) or `where claude` (Windows) and use that full path below. Then **test the bare command in your terminal once before trusting it to a scheduler.**
 
 **Mac / Linux (cron).** Run `crontab -e` and add one line (it's long — it's one line):
 
 ```cron
-0 3 * * * export WIKI_HEADLESS=1; /usr/bin/python3 "<HOME>/.claude/hooks/wiki/wikilinker.py" >> "<HOME>/.claude/hooks/wiki/nightly.log" 2>&1; cd "<VAULT>" && claude -p "Read <HOME>/.claude/hooks/wiki/nightly-prompt.md and do exactly what it says." --model claude-sonnet-5 --max-turns 50 --allowedTools "Read,Write,Edit,Glob,Grep,Bash" >> "<HOME>/.claude/hooks/wiki/nightly.log" 2>&1
+0 3 * * * export WIKI_HEADLESS=1; /usr/bin/python3 "<HOME>/.claude/hooks/wiki/wikilinker.py" >> "<HOME>/.claude/hooks/wiki/nightly.log" 2>&1; cd "<VAULT>" && "<CLAUDE_PATH>" -p "Read <HOME>/.claude/hooks/wiki/nightly-prompt.md and do exactly what it says." --model claude-sonnet-5 --max-turns 50 --allowedTools "Read,Write,Edit,Glob,Grep,Bash" >> "<HOME>/.claude/hooks/wiki/nightly.log" 2>&1
 ```
 
 **Windows (Task Scheduler).** Create `<HOME>/.claude/hooks/wiki/nightly.bat`:
@@ -1071,7 +1107,7 @@ The shape of the nightly run is: **wikilinker first, then the headless Claude ma
 set WIKI_HEADLESS=1
 "C:/Users/you/AppData/Local/Programs/Python/Python312/python.exe" "C:/Users/you/.claude/hooks/wiki/wikilinker.py" >> "C:/Users/you/.claude/hooks/wiki/nightly.log" 2>&1
 cd /d "<VAULT>"
-claude -p "Read C:/Users/you/.claude/hooks/wiki/nightly-prompt.md and do exactly what it says." --model claude-sonnet-5 --max-turns 50 --allowedTools "Read,Write,Edit,Glob,Grep,Bash" >> "C:/Users/you/.claude/hooks/wiki/nightly.log" 2>&1
+"<CLAUDE_PATH>" -p "Read C:/Users/you/.claude/hooks/wiki/nightly-prompt.md and do exactly what it says." --model claude-sonnet-5 --max-turns 50 --allowedTools "Read,Write,Edit,Glob,Grep,Bash" >> "C:/Users/you/.claude/hooks/wiki/nightly.log" 2>&1
 ```
 
 Then register it (run in a normal command prompt):
@@ -1162,13 +1198,14 @@ python3 -c "import json; json.load(open('<HOME>/.claude/settings.json')); print(
 | ↳ real session, still no note | The background job can't find `claude` | Open `summarizer.log` in `<HOME>/.claude/hooks/wiki/`. If it can't find claude, set `CLAUDE_BIN` at the top of `session-end.py` to the full path (`which claude` / `where claude`). |
 | **(Windows) `python3 is not recognized`** | Python isn't on your PATH — the #1 setup snag | Reinstall from python.org and **tick "Add python.exe to PATH."** Then use `python` (not `python3`), or the full path to `python.exe`, everywhere. Find it with `where python`. |
 | **(Mac) a popup asks to install "command line developer tools"** | First time `/usr/bin/python3` is used on a fresh Mac | Click **Install**, let it finish, re-run. Normal one-time macOS thing. |
+| **(Mac) `nightly.log` shows "Operation not permitted"** | Your vault is in `Documents`, `Desktop`, or iCloud — macOS blocks cron from those folders (TCC privacy protection) | Easiest: move the vault to your home folder (`/Users/you/SecondBrain`), update the paths in the three scripts + cron line, and reopen it in Obsidian (Open folder as vault). Alternative: System Settings → Privacy & Security → Full Disk Access → add `cron`. |
 | **The nightly job never ran** | Your computer was asleep/off at 3 AM | It only fires while the machine is awake. Pick a time it usually is on, or just run the command by hand any morning it missed. |
 | ↳ ran, but `nightly.log` shows "command not found" | cron / Task Scheduler run with a bare PATH | Use **full absolute paths** to BOTH `claude` and `python` in the cron line / `nightly.bat`. |
 | ↳ `nightly.log` is empty / doesn't exist | The schedule was never installed | Re-check your `crontab -e` line (Mac/Linux), or that `schtasks` registered the task (Windows). |
 
 ### The two traps that catch almost everyone
 
-1. **Leftover placeholders.** If you edited paths by hand, search every script for `<VAULT>` and `<HOME>`. *Any* one left behind = that piece silently does nothing. There should be **zero** remaining.
+1. **Leftover placeholders.** If you edited paths by hand, search every script AND your cron line / `nightly.bat` for `<VAULT>`, `<HOME>`, and `<CLAUDE_PATH>`. *Any* one left behind = that piece silently does nothing. There should be **zero** remaining.
 2. **The `~` trap.** `~` does **not** expand inside hook commands, Python scripts, or scheduler entries. Use full absolute paths everywhere (`/Users/you/...` or `C:/Users/you/...`). Forward slashes are fine on Windows too.
 
 ### Still stuck?
